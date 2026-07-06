@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Version="1.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.dspace.com/XMLSchema/AutosarCompare/V1" xsi:schemaLocation="http://www.dspace.com/XMLSchema/AutosarCompare/V1 RuleSet_1-0-0.xsd">
+  <GlobalQueries />
+  <MatchRules />
+  <DependencyDefinitions />
+  <WorkItems>
+    <WorkItem Name="AbortImmediately">
+      <Description>Abort merge with a deterministic return code.</Description>
+      <Query>
+        <IsAnyDifference />
+      </Query>
+      <Action>
+        <ReportCritical>
+          <Message>Critical merge failure</Message>
+          <ReturnValue>201</ReturnValue>
+        </ReportCritical>
+      </Action>
+    </WorkItem>
+  </WorkItems>
+</RuleSet>

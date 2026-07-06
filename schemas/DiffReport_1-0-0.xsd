@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" attributeFormDefault="unqualified">
+	<xs:element name="DiffReport">
+		<xs:annotation>
+			<xs:documentation>Report of differences between two files.</xs:documentation>
+		</xs:annotation>
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="Environment">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="MinorDifferencesSet" type="MinorDifferencesSetType" minOccurs="0">
+								<xs:annotation>
+									<xs:documentation>Contains information about the selected minor differences set. This element is only available if a minor differences set is selected.</xs:documentation>
+								</xs:annotation>
+							</xs:element>
+						</xs:sequence>
+						<xs:attribute name="Left" use="required">
+							<xs:annotation>
+								<xs:documentation>Path of the left-hand side file.</xs:documentation>
+							</xs:annotation>
+						</xs:attribute>
+						<xs:attribute name="Right" use="required">
+							<xs:annotation>
+								<xs:documentation>Path of the right-hand side file.</xs:documentation>
+							</xs:annotation>
+						</xs:attribute>
+						<xs:attribute name="ProgramVersion" use="required">
+							<xs:annotation>
+								<xs:documentation>Version of the application that created this report.</xs:documentation>
+							</xs:annotation>
+						</xs:attribute>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="RootItem" type="ItemType">
+					<xs:annotation>
+						<xs:documentation>Root item of the comparison.</xs:documentation>
+					</xs:annotation>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+	<xs:complexType name="MinorDifferencesSetType">
+		<xs:attribute name="Name" type="xs:string" use="required">
+			<xs:annotation>
+				<xs:documentation>The name of the selected minor differences set.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="SourceFile" type="xs:string" use="optional">
+			<xs:annotation>
+				<xs:documentation>The file from which the minor differences set was read. This element is only available if the minor differences set was read from a file and not from the application's options.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+	</xs:complexType>
+	<xs:complexType name="ItemType">
+		<xs:sequence>
+			<xs:element name="LeftName" type="xs:string" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Display name of the left-hand side.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="LeftValue" type="xs:string" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>String representation of the left-hand side value,</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="RightName" type="xs:string" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>Display name of the right-hand side.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="RightValue" type="xs:string" minOccurs="0">
+				<xs:annotation>
+					<xs:documentation>String representation of the right-hand side value,</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+			<xs:element name="Item" type="ItemType" minOccurs="0" maxOccurs="unbounded">
+				<xs:annotation>
+					<xs:documentation>The child items of this item.</xs:documentation>
+				</xs:annotation>
+			</xs:element>
+		</xs:sequence>
+		<xs:attribute name="LeftProperty" type="xs:string" use="optional">
+			<xs:annotation>
+				<xs:documentation>The name of the property the left-hand side of this item lives in. This element is only available if there is a value on the left-hand side.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="LeftIndex" type="xs:unsignedInt" use="optional">
+			<xs:annotation>
+				<xs:documentation>The index of the left-hand side value in its collection. This element is only available if there is a value on the left-hand side and the parent item is a collection.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="RightProperty" type="xs:string" use="optional">
+			<xs:annotation>
+				<xs:documentation>The name of the property the right-hand side of this item lives in. This element is only available if there is a value on the right-hand side.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="RightIndex" type="xs:unsignedInt" use="optional">
+			<xs:annotation>
+				<xs:documentation>The index of the right-hand side value in its collection. This element is only available if there is a value on the right-hand side and the parent item is a collection.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="Kind" type="ItemKindType" use="required">
+			<xs:annotation>
+				<xs:documentation>Specifies which kind of item this is.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="Result" type="ItemResultType" use="required">
+			<xs:annotation>
+				<xs:documentation>The comparison result.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+		<xs:attribute name="IsMinorDifference" type="xs:boolean" use="optional" default="false">
+			<xs:annotation>
+				<xs:documentation>Specifies whether this is a minor difference according to the selected minor differences set. This is also set to true if the property of this item itself is not selected as a minor difference property, but all differences in descendant items are minor differences.</xs:documentation>
+			</xs:annotation>
+		</xs:attribute>
+	</xs:complexType>
+	<xs:simpleType name="ItemResultType">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="Equal">
+				<xs:annotation>
+					<xs:documentation>The item values are equal.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="Different">
+				<xs:annotation>
+					<xs:documentation>The item values are different.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="LeftOrphan">
+				<xs:annotation>
+					<xs:documentation>Only the left-hand side has a value.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="RightOrphan">
+				<xs:annotation>
+					<xs:documentation>Only the right-hand side has a value.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="EqualButDifferenceBelow">
+				<xs:annotation>
+					<xs:documentation>The item values are equal, but descendant items contain differences.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="ItemKindType">
+		<xs:restriction base="xs:string">
+			<xs:enumeration value="Object">
+				<xs:annotation>
+					<xs:documentation>The item is an AUTOSAR object.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="Reference">
+				<xs:annotation>
+					<xs:documentation>The item is an AUTOSAR reference.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="ObjectCollection">
+				<xs:annotation>
+					<xs:documentation>The item is a collection of AUTOSAR objects or references.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="Value">
+				<xs:annotation>
+					<xs:documentation>The item is a simple value.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+			<xs:enumeration value="ValueCollection">
+				<xs:annotation>
+					<xs:documentation>The item is a collection of simple values.</xs:documentation>
+				</xs:annotation>
+			</xs:enumeration>
+		</xs:restriction>
+	</xs:simpleType>
+</xs:schema>

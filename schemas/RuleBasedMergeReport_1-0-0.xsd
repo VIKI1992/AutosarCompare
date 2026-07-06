@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" elementFormDefault="qualified" attributeFormDefault="unqualified" vc:minVersion="1.1">
+	<xs:element name="RuleBasedMergeReport">
+		<xs:annotation>
+			<xs:documentation>Comment describing your root element</xs:documentation>
+		</xs:annotation>
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="Environment">
+					<xs:complexType>
+						<xs:attribute name="Left" type="xs:normalizedString" use="required"/>
+						<xs:attribute name="Right" type="xs:normalizedString" use="required"/>
+						<xs:attribute name="RuleSet" type="xs:normalizedString" use="required"/>
+						<xs:attribute name="ProgramVersion" type="xs:normalizedString" use="required"/>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="AppliedItems">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="AppliedItem" type="ItemType" minOccurs="0" maxOccurs="unbounded"/>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="Alignments">
+					<xs:annotation>
+						<xs:documentation>Custom Alignment of two comparison on the same level due a match rule.</xs:documentation>
+					</xs:annotation>
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="Alignment" type="MatchType" minOccurs="0" maxOccurs="unbounded"/>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="Matches">
+					<xs:annotation>
+						<xs:documentation>Matches or ShadowAlignments are custom alignments over multiple levels and defined due a match rule. </xs:documentation>
+					</xs:annotation>
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="Match" type="MatchType" minOccurs="0" maxOccurs="unbounded"/>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="Dependencies">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="Dependency" type="DependencyType" minOccurs="0" maxOccurs="unbounded"/>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="Actions">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="Action" type="ActionType" minOccurs="0" maxOccurs="unbounded"/>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="ConditionTraces">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="Trace" type="TraceType" minOccurs="0" maxOccurs="unbounded"/>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+	<xs:complexType name="ItemType">
+		<xs:attribute name="Name" type="xs:NMTOKEN" use="required"/>
+		<xs:attribute name="Kind" type="xs:NMTOKEN" use="required"/>
+		<xs:attribute name="Duration" type="xs:normalizedString"/>
+		<xs:attribute name="Description" type="xs:normalizedString" use="required"/>
+	</xs:complexType>
+	<xs:complexType name="MatchType">
+		<xs:attribute name="Source" type="xs:NMTOKEN" use="required"/>
+		<xs:attribute name="LeftPath" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="RightPath" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="LeftComparisonId" type="xs:unsignedInt" use="optional"/>
+		<xs:attribute name="RightComparisonId" type="xs:unsignedInt" use="optional"/>
+	</xs:complexType>
+	<xs:complexType name="DependencyType">
+		<xs:attribute name="Source" type="xs:NMTOKEN" use="required"/>
+		<xs:attribute name="Side" type="xs:NMTOKEN" use="required"/>
+		<xs:attribute name="SourceObject" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="TargetObject" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="SourceComparisonId" type="xs:unsignedInt" use="optional"/>
+		<xs:attribute name="TargetComparisonId" type="xs:unsignedInt" use="optional"/>
+	</xs:complexType>
+	<xs:complexType name="ActionType">
+		<xs:attribute name="Source" type="xs:NMTOKEN" use="required"/>
+		<xs:attribute name="Kind" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="LeftPath" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="RightPath" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="ComparisonId" type="xs:unsignedInt" use="optional"/>
+	</xs:complexType>
+	<xs:complexType name="TraceType">
+		<xs:attribute name="Condition" type="xs:normalizedString" use="required"/>
+		<xs:attribute name="Hits" type="xs:int" use="required"/>
+	</xs:complexType>
+</xs:schema>

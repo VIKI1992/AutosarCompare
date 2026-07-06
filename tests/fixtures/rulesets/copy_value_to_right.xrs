@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Version="1.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.dspace.com/XMLSchema/AutosarCompare/V1" xsi:schemaLocation="http://www.dspace.com/XMLSchema/AutosarCompare/V1 RuleSet_1-0-0.xsd">
+  <GlobalQueries />
+  <MatchRules />
+  <DependencyDefinitions />
+  <WorkItems>
+    <WorkItem Name="CopyValueLeaves">
+      <Description>Copy all VALUE leaf differences from left to right.</Description>
+      <Query>
+        <AND>
+          <IsAnyDifference />
+          <WithRole>
+            <PossibleValues>
+              <Value>VALUE</Value>
+            </PossibleValues>
+          </WithRole>
+        </AND>
+      </Query>
+      <Action>
+        <CopyRight CopyKind="Minimal" />
+      </Action>
+    </WorkItem>
+  </WorkItems>
+</RuleSet>

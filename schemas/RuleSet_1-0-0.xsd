@@ -1,0 +1,1159 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright dSPACE GmbH. All rights reserved. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xrs="http://www.dspace.com/XMLSchema/AutosarCompare/V1" targetNamespace="http://www.dspace.com/XMLSchema/AutosarCompare/V1" elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xs:element name="RuleSet">
+    <xs:annotation>
+      <xs:documentation>Defines the rules for the automatic synchronization of two ARXML files.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="GlobalQueries">
+          <xs:annotation>
+            <xs:documentation>List of queries that can be reused by other queries.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="GlobalQuery" type="xrs:ObjectWithQuery" minOccurs="0" maxOccurs="unbounded" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="MatchRules">
+          <xs:annotation>
+            <xs:documentation>Rules for aligning and matching AUTOSAR objects that are not aligned by the default comparison behavior.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:group ref="xrs:AbstractMatchRuleGroup" minOccurs="0" maxOccurs="unbounded" />
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="DependencyDefinitions">
+          <xs:annotation>
+            <xs:documentation>List of dependencies that the automatic synchronization must consider to ensure data integrity.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="DependencyDefinition" type="xrs:DependencyDefinition" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation>
+                  <xs:documentation>Defines dependencies for two orphaned AUTOSAR objects that are connected by an AUTOSAR reference property. The automatic synchronization considers dependencies to ensure data integrity.</xs:documentation>
+                </xs:annotation>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="WorkItems">
+          <xs:annotation>
+            <xs:documentation>List of items that define how the automatic synchronization finds and resolves differences.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="WorkItem" type="xrs:WorkItem" minOccurs="0" maxOccurs="unbounded">
+                <xs:annotation>
+                  <xs:documentation>Defines how the automatic synchronization finds and resolves differences.</xs:documentation>
+                </xs:annotation>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="Version" use="required">
+        <xs:annotation>
+          <xs:documentation>Version of the RuleSet file. Required for the upgrade mechanism.</xs:documentation>
+        </xs:annotation>
+        <xs:simpleType>
+          <xs:restriction base="xs:normalizedString">
+            <xs:pattern value="1.0.0" />
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+    </xs:complexType>
+    <xs:key name="GlobalQueryKey">
+      <xs:selector xpath=".//xrs:GlobalQuery" />
+      <xs:field xpath="@Name" />
+    </xs:key>
+    <xs:keyref name="GlobalQueryReference" refer="xrs:GlobalQueryKey">
+      <xs:selector xpath=".//xrs:IsSatisfyingGlobalQuery" />
+      <xs:field xpath="xrs:Name" />
+    </xs:keyref>
+  </xs:element>
+  <!-- Abstract Groups -->
+  <xs:group name="AbstractActionGroup">
+    <xs:annotation>
+      <xs:documentation>Group of all possible actions.</xs:documentation>
+    </xs:annotation>
+    <xs:choice>
+      <xs:element name="CopyLeft" type="xrs:CopyLeft">
+        <xs:annotation>
+          <xs:documentation>Copies from right to left.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="CopyRight" type="xrs:CopyRight">
+        <xs:annotation>
+          <xs:documentation>Copies from left to right.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="CopyOrphan" type="xrs:CopyOrphan">
+        <xs:annotation>
+          <xs:documentation>Copies from the side with an element to the side without any element. If this is applied on a non orphan difference an error occurs.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="DeleteOrphan" type="xrs:DeleteOrphan">
+        <xs:annotation>
+          <xs:documentation>Copies from the empty side to the side with elements (i.e., deletes the orphaned element on the other side). If this is applied on a non-orphaned difference, an error occurs.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="CopyToSelected" type="xrs:CopyToSelected">
+        <xs:annotation>
+          <xs:documentation>Copies to the selected side from the opposite side. A side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="CopyFromSelected" type="xrs:CopyFromSelected">
+        <xs:annotation>
+          <xs:documentation>Copies from the selected side to the opposite side. A side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Ignore" type="xrs:Ignore">
+        <xs:annotation>
+          <xs:documentation>Keeps the difference and marks it as 'not to resolve'.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="RepeatPreviousAction" type="xrs:RepeatPreviousAction">
+        <xs:annotation>
+          <xs:documentation>Repeats a previously executed action. The action must be selected by a IsResolvedDifference condition. If the previous action chooses a dynamic side, the same side is used and not re-evaluated.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ReportUnsolved" type="xrs:ReportUnsolved">
+        <xs:annotation>
+          <xs:documentation>Creates a message for this difference in the generated report file and marks it as 'not to resolve'.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ReportCritical" type="xrs:ReportCritical">
+        <xs:annotation>
+          <xs:documentation>Aborts the automatic synchronization.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="MoveToLeft" type="xrs:MoveToLeft">
+        <xs:annotation>
+          <xs:documentation>Can be executed only on matched objects. Moves the object on the left-hand side to a new parent in its tree so it is aligned with the right-hand side.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="MoveToRight" type="xrs:MoveToRight">
+        <xs:annotation>
+          <xs:documentation>Can be executed only on matched objects. Moves the object on the right-hand side to a new parent in its tree so it is aligned with the left-hand side.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="MoveToSelected" type="xrs:MoveToSelected">
+        <xs:annotation>
+          <xs:documentation>Can be executed only on matched objects. Moves the object on the selected side to a new parent in its tree so it is aligned with the other side. A  side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="MoveFromSelected" type="xrs:MoveFromSelected">
+        <xs:annotation>
+          <xs:documentation>Can be executed only on matched objects. Moves the object on the unselected side to a new parent in its tree so it is aligned with the selected side. A side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:choice>
+  </xs:group>
+  <xs:group name="AbstractConditionGroup">
+    <xs:annotation>
+      <xs:documentation>Group of all possible conditions.</xs:documentation>
+    </xs:annotation>
+    <xs:choice>
+      <xs:element name="IsAnyDifference" type="xrs:IsAnyDifference">
+        <xs:annotation>
+          <xs:documentation>Returns true if a difference is found in this object or its lower-level objects.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsCollection" type="xrs:IsCollection">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is a collection.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsCollectionElement" type="xrs:IsCollectionElement">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is a child of a collection.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsIndirectDifference" type="xrs:IsIndirectDifference">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element itself is the same but differences exist in its lower-level objects.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsMinorDifference" type="xrs:IsMinorDifference">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is defined as a minor difference.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsOrderedCollection" type="xrs:IsOrderedCollection">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is an ordered collection.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsOrderedCollectionElement" type="xrs:IsOrderedCollectionElement">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is a child of an ordered collection.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsOrphan" type="xrs:IsOrphan">
+        <xs:annotation>
+          <xs:documentation>Returns true if one side of the element does not exist. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsReferenceProperty" type="xrs:IsReferenceProperty">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is a property of Ref kind.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsResolvedDifference" type="xrs:IsResolvedDifference">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element was resolved before by this automatic synchronization.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsSplittable" type="xrs:IsSplittable">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is a splittable AUTOSAR object (i.e., the atpSplitable stereotype exists).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsSatisfyingGlobalQuery" type="xrs:IsSatisfyingGlobalQuery">
+        <xs:annotation>
+          <xs:documentation>Returns true if the referenced GlobalQuery returns true.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsValueType" type="xrs:IsValueType">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is a primitive value type (e.g., string, enum, boolean, numerical types).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="WithRootComment" type="xrs:WithRootComment">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element belongs to an AUTOSAR file that has at least one XML comment above the AUTOSAR root element. Constraints can be used to define valid and invalid content of the XML comment.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="WithName" type="xrs:WithName">
+        <xs:annotation>
+          <xs:documentation>Returns true if a name exists for the element. The name of an AUTOSAR Referrable object is defined by its shortName. For elements of a collection, the name is defined as their index in the collection (e.g., [1]). Otherwise, the name is defined as the ARXML XML element (i.e., the role). For collections, the role name might be extended with an 's'. Constraints can be used to define valid and invalid names.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="WithRole" type="xrs:WithRole">
+        <xs:annotation>
+          <xs:documentation>Returns true if the AUTOSAR role exists. Constraints can be used to define valid and invalid roles.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="WithType" type="xrs:WithType">
+        <xs:annotation>
+          <xs:documentation>Returns true if the AUTOSAR type exists. Also checks inherited types based on the AUTOSAR metamodel. Constraints can be used to define valid and invalid types.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="WithValue" type="xrs:WithValue">
+        <xs:annotation>
+          <xs:documentation>Returns true if the value exists. For nonValueType objects the type name is used as the value. The value of the root is the AUTOSAR schema version. Constraints can be used to define valid and invalid values.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasChild" type="xrs:HasChild">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element has at least one child element. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasSibling" type="xrs:HasSibling">
+        <xs:annotation>
+          <xs:documentation>Returns true if any elements exist on the same hierarchy level. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasParent" type="xrs:HasParent">
+        <xs:annotation>
+          <xs:documentation>Returns true if a parent element exists. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasTarget" type="xrs:HasTarget">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is an AUTOSAR reference property and a referenced AUTOSAR object exists. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasReferenceFromObject" type="xrs:HasReferenceFromObject">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is referenced by another AUTOSAR object. Constraints can be used to restrict the result. The Where condition is checked on the object with the reference property.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasReferenceFromProperty" type="xrs:HasReferenceFromProperty">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is referenced by another AUTOSAR object. Constraints can be used to restrict the result. The Where condition is checked on the reference property.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasReferenceTo" type="xrs:HasReferenceTo">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element has a reference property that references another AUTOSAR object. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasDependencyTo" type="xrs:HasDependencyTo">
+        <xs:annotation>
+          <xs:documentation>Returns true if this object depends on another object due to a DependencyDefintion. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasDependencyFrom" type="xrs:HasDependencyFrom">
+        <xs:annotation>
+          <xs:documentation>Returns true if another object depends on this object due to a DependencyDefintion. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="HasMatch" type="xrs:HasMatch">
+        <xs:annotation>
+          <xs:documentation>Returns true if the element is matched with another element, with different parent elements, due to a defined MatchRule. Constraints can be used to restrict the result.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="AND" type="xrs:AND">
+        <xs:annotation>
+          <xs:documentation>Logical And operator. Returns true if all subconditions are true.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="NOT" type="xrs:NOT">
+        <xs:annotation>
+          <xs:documentation>Logical Not operator. Inverts the result of the subcondition.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="OR" type="xrs:OR">
+        <xs:annotation>
+          <xs:documentation>Logical Or operator. Returns true if at least one subcondition is true.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:choice>
+  </xs:group>
+  <xs:group name="AbstractMatchRuleGroup">
+    <xs:annotation>
+      <xs:documentation>Group of all possible match rules.</xs:documentation>
+    </xs:annotation>
+    <xs:choice>
+      <xs:element name="DirectMatchRule" type="xrs:DirectMatchRule">
+        <xs:annotation>
+          <xs:documentation>Defines how two objects with the same type are matched on the basis of their properties.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IndirectMatchRule" type="xrs:IndirectMatchRule">
+        <xs:annotation>
+          <xs:documentation>Defines how two objects are matched if they are referenced by a common source.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:choice>
+  </xs:group>
+  <!-- Simple Types -->
+  <xs:simpleType name="ConditionSideEnum">
+    <xs:annotation>
+      <xs:documentation>Defines on which side of a comparison a condition is evaluated.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:NMTOKEN">
+      <xs:enumeration value="AtLeastOne">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on at least one side.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="AtLeastLeft">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the left-hand side.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="AtLeastRight">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the right-hand side.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="AtLeastSelected">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the selected side. A side must already have been selected,  e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="AtLeastOther">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the unselected side. A side must already be selected,  e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="ExclusiveOne">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on one side and not on the other. The side on which it is fulfilled is considered the selected side.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="ExclusiveLeft">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the left-hand side and must not be fulfilled on the right-hand side.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="ExclusiveRight">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the right-hand side and must not be fulfilled on the left-hand side.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="ExclusiveSelected">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the selected side and must not be fulfilled on the unselected side. A  side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="ExclusiveOther">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on the unselected side and must not be fulfilled on the selected side. A  side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="BothSides">
+        <xs:annotation>
+          <xs:documentation>The condition must be fulfilled on both sides.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="None">
+        <xs:annotation>
+          <xs:documentation>The condition must not be fulfilled on either side.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="CopyKindEnum">
+    <xs:annotation>
+      <xs:documentation>Defines how to apply the Copy operation.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:NMTOKEN">
+      <xs:enumeration value="Minimal">
+        <xs:annotation>
+          <xs:documentation>Copies only the object and the required lower-level objects.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="Deep">
+        <xs:annotation>
+          <xs:documentation>Copies the object and its descendants.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="DeepOnlyOrphans">
+        <xs:annotation>
+          <xs:documentation>Copies the object and its orphan lower-level objects.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="DeepOverwrite">
+        <xs:annotation>
+          <xs:documentation>Copies the object and its lower-level objects. Delete orphaned objects in the target.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="SingleObject">
+        <xs:annotation>
+          <xs:documentation>Copies the object and all lower-level AUTOSAR Non-Referrable objects.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="SingleObjectOnlyOrphans">
+        <xs:annotation>
+          <xs:documentation>Copies the object and all orphaned lower-level AUTOSAR Non-Referrable objects.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="SingleObjectOverwrite">
+        <xs:annotation>
+          <xs:documentation>Copies the object and all lower-level AUTOSAR Non-Referrable objects. Deletes orphaned elements in the target.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="DependencyDirectionEnum">
+    <xs:annotation>
+      <xs:documentation>Defines the direction of the dependency relation with respect to the defining AUTOSAR reference property.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:NMTOKEN">
+      <xs:enumeration value="SourceToDest">
+        <xs:annotation>
+          <xs:documentation>If the source object of the AUTOSAR reference property is copied, its destination must also be copied. Ensures that the reference keeps a valid target.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="DestToSource">
+        <xs:annotation>
+          <xs:documentation>If the destination object of the AUTOSAR reference property is copied, its source must also be copied. Ensure that all sources of an AUTOSAR Referrable object are copied.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ErrorRange">
+    <xs:annotation>
+      <xs:documentation>Defines the return value of the console application.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:int">
+      <xs:pattern value="1[0-9]{4}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ValueListKindEnum">
+    <xs:annotation>
+      <xs:documentation>Defines whether the provided values are valid or invalid candidates.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:NMTOKEN">
+      <xs:enumeration value="Whitelist">
+        <xs:annotation>
+          <xs:documentation>Apply only to objects that match any value from this list.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="Blacklist">
+        <xs:annotation>
+          <xs:documentation>Applies only to objects that do not match a value from this list.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <!-- Generic Type Definitions -->
+  <xs:complexType name="AbstractAction" abstract="true" />
+  <xs:complexType name="AbstractCondition" abstract="true" />
+  <xs:complexType name="AbstractMatchRule" abstract="true">
+    <xs:complexContent>
+      <xs:extension base="xrs:IdentifiableObject" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IdentifiableObject" abstract="true">
+    <xs:sequence>
+      <xs:element name="Description" type="xs:normalizedString" />
+    </xs:sequence>
+    <xs:attribute name="Name" type="xs:ID" use="required" />
+  </xs:complexType>
+  <xs:complexType name="ObjectWithQuery">
+    <xs:complexContent>
+      <xs:extension base="xrs:IdentifiableObject">
+        <xs:sequence>
+          <xs:element name="Query">
+            <xs:complexType>
+              <xs:group ref="xrs:AbstractConditionGroup" />
+            </xs:complexType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="PossibleValues">
+    <xs:annotation>
+      <xs:documentation>Defines a list of valid or invalid values.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Value" type="xs:string" maxOccurs="unbounded" />
+    </xs:sequence>
+    <xs:attribute name="Kind" type="xrs:ValueListKindEnum" default="Whitelist">
+      <xs:annotation>
+        <xs:documentation>Defines whether the provided values are valid or invalid candidates.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="IsRegEx" type="xs:boolean" default="false">
+      <xs:annotation>
+        <xs:documentation>If set to 'true', the values are interpreted as regular expressions. Otherwise, the values are compared as is.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="IsCaseSensitive" type="xs:boolean" default="true">
+      <xs:annotation>
+        <xs:documentation>If set to 'true', the string comparison or regular expression evaluation is case-sensitive. Otherwise, it is case-insensitive.</xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="SubCondition">
+    <xs:annotation>
+      <xs:documentation>Additional checks that a found object must pass.</xs:documentation>
+    </xs:annotation>
+    <xs:group ref="xrs:AbstractConditionGroup" />
+  </xs:complexType>
+  <!-- Specific Type Definitions -->
+  <xs:complexType name="DirectMatchRule">
+    <xs:annotation>
+      <xs:documentation>Defines how two objects with the same type are matched on the basis of their properties.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractMatchRule">
+        <xs:sequence>
+          <xs:element name="Type" type="xs:NMTOKEN">
+            <xs:annotation>
+              <xs:documentation>AUTOSAR type, e.g., ConstantSpecificationMapping or InvalidationPolicy.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="Property" type="xs:normalizedString" minOccurs="1" maxOccurs="unbounded">
+            <xs:annotation>
+              <xs:documentation>AUTOSAR property name. Can be a path if nested, e.g., UUID or ApplConstantRef/TargetPath.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IndirectMatchRule">
+    <xs:annotation>
+      <xs:documentation>Defines how two objects are matched if they are referenced by a common source.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractMatchRule">
+        <xs:sequence>
+          <xs:element name="Query">
+            <xs:complexType>
+              <xs:group ref="xrs:AbstractConditionGroup" />
+            </xs:complexType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="DependencyDefinition">
+    <xs:annotation>
+      <xs:documentation>Defines dependencies for two orphaned AUTOSAR objects that are connected by an AUTOSAR reference property. The automatic synchronization considers dependencies to ensure data integrity.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:ObjectWithQuery">
+        <xs:attribute name="Direction" type="xrs:DependencyDirectionEnum" default="SourceToDest">
+          <xs:annotation>
+            <xs:documentation>Defines the direction of the dependency relation with respect to the defining AUTOSAR reference property.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="WorkItem">
+    <xs:annotation>
+      <xs:documentation>Defines how the automatic synchronization finds and resolves differences.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:ObjectWithQuery">
+        <xs:sequence minOccurs="1" maxOccurs="1">
+          <xs:element name="Action">
+            <xs:complexType>
+              <xs:group ref="xrs:AbstractActionGroup" minOccurs="1" maxOccurs="1" />
+            </xs:complexType>
+          </xs:element>
+        </xs:sequence>
+        <xs:attribute name="RepeatWhileChanged" type="xs:boolean" default="false">
+          <xs:annotation>
+            <xs:documentation>If set to true, this item must be repeated until the result is stable (no new matching differences are discovered).</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- Specific Action Types -->
+  <xs:complexType name="CopyLeft">
+    <xs:annotation>
+      <xs:documentation>Copies from right to left.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction">
+        <xs:attribute name="CopyKind" type="xrs:CopyKindEnum" default="Minimal">
+          <xs:annotation>
+            <xs:documentation>Defines how to apply the Copy operation.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="CopyFromSelected">
+    <xs:annotation>
+      <xs:documentation>Copies from the selected side to the opposite side. A side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction">
+        <xs:attribute name="CopyKind" type="xrs:CopyKindEnum" default="Minimal">
+          <xs:annotation>
+            <xs:documentation>Defines how to apply the Copy operation.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="CopyOrphan">
+    <xs:annotation>
+      <xs:documentation>Copies from the side with an element to the side without any element. If this is applied on a non orphan difference an error occurs.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction">
+        <xs:attribute name="CopyKind" type="xrs:CopyKindEnum" default="Minimal">
+          <xs:annotation>
+            <xs:documentation>Defines how to apply the Copy operation.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="CopyRight">
+    <xs:annotation>
+      <xs:documentation>Copies from left to right.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction">
+        <xs:attribute name="CopyKind" type="xrs:CopyKindEnum" default="Minimal">
+          <xs:annotation>
+            <xs:documentation>Defines how to apply the Copy operation.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="CopyToSelected">
+    <xs:annotation>
+      <xs:documentation>Copies to the selected side from the opposite side. A side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction">
+        <xs:attribute name="CopyKind" type="xrs:CopyKindEnum" default="Minimal">
+          <xs:annotation>
+            <xs:documentation>Defines how to apply the Copy operation.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="Ignore">
+    <xs:annotation>
+      <xs:documentation>Keeps the difference and marks it as 'not to resolve'.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="MoveFromSelected">
+    <xs:annotation>
+      <xs:documentation>Can be executed only on matched objects. Moves the object on the unselected side to a new parent in its tree so it is aligned with the selected side. A side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="MoveToLeft">
+    <xs:annotation>
+      <xs:documentation>Can be executed only on matched objects. Moves the object on the left-hand side to a new parent in its tree so it is aligned with the right-hand side.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="MoveToRight">
+    <xs:annotation>
+      <xs:documentation>Can be executed only on matched objects. Moves the object on the right-hand side to a new parent in its tree so it is aligned with the left-hand side.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="MoveToSelected">
+    <xs:annotation>
+      <xs:documentation>Can be executed only on matched objects. Moves the object on the selected side to a new parent in its tree so it is aligned with the other side. A  side must already have been selected, e.g., based on a Side attribute that is set to 'ExclusiveOne'.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="DeleteOrphan">
+    <xs:annotation>
+      <xs:documentation>Copies from the empty side to the side with elements (i.e., deletes the orphaned element on the other side). If this is applied on a non-orphaned difference, an error occurs.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="RepeatPreviousAction">
+    <xs:annotation>
+      <xs:documentation>Repeats a previously executed action. The action must be selected by a IsResolvedDifference condition. If the previous action chooses a dynamic side, the same side is used and not re-evaluated.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="ReportCritical">
+    <xs:annotation>
+      <xs:documentation>Aborts the automatic synchronization.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction">
+        <xs:sequence>
+          <xs:element name="ReturnValue" type="xrs:ErrorRange" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Defines the return value of the console application.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="Message" type="xs:normalizedString" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Defines the message stating why the automatic synchronization was aborted.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="ReportUnsolved">
+    <xs:annotation>
+      <xs:documentation>Creates a message for this difference in the generated report file and marks it as 'not to resolve'.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractAction" />
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- Generic Condition Types -->
+  <xs:complexType name="GenericBoolCondition" abstract="true">
+    <xs:annotation>
+      <xs:documentation>Group of Boolean conditions. They return true or false. Conditions have no further constraints.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="GenericNavigationQuery" abstract="true">
+    <xs:annotation>
+      <xs:documentation>Group of navigation conditions. They return true if a comparison object is found regarding the navigation in the tree (e.g., child, parent). Further conditions can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractCondition">
+        <xs:sequence>
+          <xs:element name="Where" type="xrs:SubCondition" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Additional checks that a found object must pass.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+        <xs:attribute name="Depth" type="xs:int" default="1">
+          <xs:annotation>
+            <xs:documentation>Defines how many times the navigation is repeated until a valid target is found (e.g., the parent of parent). A value smaller than 1 implies infinity.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="Side" type="xrs:ConditionSideEnum" default="AtLeastOne">
+          <xs:annotation>
+            <xs:documentation>Defines on which side of a comparison a condition is evaluated.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="GenericValueCondition" abstract="true">
+    <xs:annotation>
+      <xs:documentation>Group of value conditions. They check certain properties for valid or invalid values.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractCondition">
+        <xs:sequence>
+          <xs:element name="PossibleValues" type="xrs:PossibleValues">
+            <xs:annotation>
+              <xs:documentation>Defines a list of valid or invalid values.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+        <xs:attribute name="Side" type="xrs:ConditionSideEnum" default="AtLeastOne">
+          <xs:annotation>
+            <xs:documentation>Defines on which side of a comparison a condition is evaluated.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- Specific Condition Types -->
+  <!-- Bool Conditions -->
+  <xs:complexType name="IsAnyDifference">
+    <xs:annotation>
+      <xs:documentation>Returns true if a difference is found in this object or its lower-level objects.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsCollection">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is a collection.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsCollectionElement">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is a child of a collection.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsIndirectDifference">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element itself is the same but differences exist in its lower-level objects.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsMinorDifference">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is defined as a minor difference.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsOrderedCollection">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is an ordered collection.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsOrderedCollectionElement">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is a child of an ordered collection.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsOrphan">
+    <xs:annotation>
+      <xs:documentation>Returns true if one side of the element does not exist. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition">
+        <xs:attribute name="Side" type="xrs:ConditionSideEnum" default="AtLeastOne">
+          <xs:annotation>
+            <xs:documentation>Defines on which side of a comparison a condition is evaluated.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsReferenceProperty">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is a property of Ref kind.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsResolvedDifference">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element was resolved before by this automatic synchronization.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition">
+        <xs:sequence>
+          <xs:element name="ResolvedBy" type="xrs:PossibleValues" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Constraint for the WorkItem name that was used to resolve the element.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="ResolvedWith" type="xrs:PossibleValues" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Constraint for the action that was used to resolve the element. See AbstractActionGroup for all possible actions.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsSatisfyingGlobalQuery">
+    <xs:annotation>
+      <xs:documentation>Returns true if the referenced GlobalQuery returns true.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition">
+        <xs:sequence>
+          <xs:element name="Name" type="xs:IDREF" />
+        </xs:sequence>
+        <xs:attribute name="InjectSelectedSide" type="xs:boolean" default="false">
+          <xs:annotation>
+            <xs:documentation>If set to 'true', the referenced GlobalQuery uses the selected side defined in this query.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="InheritSelectedSide" type="xs:boolean" default="false">
+          <xs:annotation>
+            <xs:documentation>If set to 'true', this query uses the side selected in the referenced GlobalQuery if the GlobalQuery returns true.</xs:documentation>
+          </xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsSplittable">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is a splittable AUTOSAR object (i.e., the atpSplitable stereotype exists).</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="IsValueType">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is a primitive value type (e.g., string, enum, boolean, numerical types).</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericBoolCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- Value Conditions -->
+  <xs:complexType name="WithRootComment">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element belongs to an AUTOSAR file that has at least one XML comment above the AUTOSAR root element. Constraints can be used to define valid and invalid content of the XML comment.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericValueCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="WithName">
+    <xs:annotation>
+      <xs:documentation>Returns true if a name exists for the element. The name of an AUTOSAR Referrable object is defined by its shortName. For elements of a collection, the name is defined as their index in the collection (e.g., [1]). Otherwise, the name is defined as the ARXML XML element (i.e., the role). For collections, the role name might be extended with an 's'. Constraints can be used to define valid and invalid names.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericValueCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="WithRole">
+    <xs:annotation>
+      <xs:documentation>Returns true if the AUTOSAR role exists. Constraints can be used to define valid and invalid roles.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericValueCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="WithType">
+    <xs:annotation>
+      <xs:documentation>Returns true if the AUTOSAR type exists. Also checks inherited types based on the AUTOSAR metamodel. Constraints can be used to define valid and invalid types.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericValueCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="WithValue">
+    <xs:annotation>
+      <xs:documentation>Returns true if the value exists. For nonValueType objects the type name is used as the value. The value of the root is the AUTOSAR schema version. Constraints can be used to define valid and invalid values.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericValueCondition" />
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- Navigation Conditions -->
+  <xs:complexType name="HasChild">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element has at least one child element. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasDependencyFrom">
+    <xs:annotation>
+      <xs:documentation>Returns true if another object depends on this object due to a DependencyDefintion. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery">
+        <xs:sequence>
+          <xs:element name="AccordingTo" type="xrs:PossibleValues" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Constraint for DependencyDefintion name.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasDependencyTo">
+    <xs:annotation>
+      <xs:documentation>Returns true if this object depends on another object due to a DependencyDefintion. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery">
+        <xs:sequence>
+          <xs:element name="AccordingTo" type="xrs:PossibleValues" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Constraint for DependencyDefintion name.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasMatch">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is matched with another element, with different parent elements, due to a defined MatchRule. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery">
+        <xs:sequence>
+          <xs:element name="AccordingTo" type="xrs:PossibleValues" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Constraint for the MatchRule name.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasParent">
+    <xs:annotation>
+      <xs:documentation>Returns true if a parent element exists. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasReferenceFromObject">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is referenced by another AUTOSAR object. Constraints can be used to restrict the result. The Where condition is checked on the object with the reference property.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery">
+        <xs:sequence>
+          <xs:element name="ByProperty" type="xrs:PossibleValues" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Constraint for the AUTOSAR role.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasReferenceFromProperty">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is referenced by another AUTOSAR object. Constraints can be used to restrict the result. The Where condition is checked on the reference property.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasReferenceTo">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element has a reference property that references another AUTOSAR object. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery">
+        <xs:sequence>
+          <xs:element name="ByProperty" type="xrs:PossibleValues" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Constraint for the AUTOSAR role.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasSibling">
+    <xs:annotation>
+      <xs:documentation>Returns true if any elements exist on the same hierarchy level. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery" />
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="HasTarget">
+    <xs:annotation>
+      <xs:documentation>Returns true if the element is an AUTOSAR reference property and a referenced AUTOSAR object exists. Constraints can be used to restrict the result.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:GenericNavigationQuery" />
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- Logical Condition -->
+  <xs:complexType name="AND">
+    <xs:annotation>
+      <xs:documentation>Logical And operator. Returns true if all subconditions are true.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractCondition">
+        <xs:group ref="xrs:AbstractConditionGroup" maxOccurs="unbounded" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="NOT">
+    <xs:annotation>
+      <xs:documentation>Logical Not operator. Inverts the result of the subcondition.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractCondition">
+        <xs:group ref="xrs:AbstractConditionGroup" minOccurs="1" maxOccurs="1" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="OR">
+    <xs:annotation>
+      <xs:documentation>Logical Or operator. Returns true if at least one subcondition is true.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="xrs:AbstractCondition">
+        <xs:group ref="xrs:AbstractConditionGroup" maxOccurs="unbounded" />
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+</xs:schema>

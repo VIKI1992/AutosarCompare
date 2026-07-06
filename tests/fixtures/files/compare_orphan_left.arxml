@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<AUTOSAR xmlns="http://autosar.org/schema/r4.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00049.xsd">
+  <AR-PACKAGES>
+    <AR-PACKAGE UUID="pkg-orphan">
+      <SHORT-NAME>Pkg</SHORT-NAME>
+      <ELEMENTS>
+        <ITEM>
+          <SHORT-NAME>Alpha</SHORT-NAME>
+          <VALUE>1</VALUE>
+        </ITEM>
+        <ITEM>
+          <SHORT-NAME>Beta</SHORT-NAME>
+          <VALUE>ExtraOnLeft</VALUE>
+        </ITEM>
+      </ELEMENTS>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+</AUTOSAR>
+

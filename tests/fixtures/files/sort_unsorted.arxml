@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!-- sort fixture -->
+<AUTOSAR xmlns="http://autosar.org/schema/r4.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00049.xsd">
+  <AR-PACKAGES>
+    <AR-PACKAGE>
+      <SHORT-NAME>Pkg</SHORT-NAME>
+      <ELEMENTS>
+        <ITEM>
+          <SHORT-NAME>Zulu</SHORT-NAME>
+          <VALUE>z</VALUE>
+        </ITEM>
+        <ITEM>
+          <SHORT-NAME>Alpha</SHORT-NAME>
+          <VALUE>a</VALUE>
+        </ITEM>
+      </ELEMENTS>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+  <ADMIN-DATA/>
+</AUTOSAR>

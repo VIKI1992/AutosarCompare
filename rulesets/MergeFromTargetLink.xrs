@@ -1,0 +1,273 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Version="1.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xrs="http://www.dspace.com/XMLSchema/AutosarCompare/V1" xsi:schemaLocation="http://www.dspace.com/XMLSchema/AutosarCompare/V1 RuleSet_1-0-0.xsd" xmlns="http://www.dspace.com/XMLSchema/AutosarCompare/V1">
+  <GlobalQueries>
+    <GlobalQuery Name="SelectTargetLink">
+      <Description>Query to determine which side was created by TargetLink.</Description>
+      <Query>
+        <WithRootComment Side="ExclusiveOne">
+          <PossibleValues IsRegEx="true">
+            <Value>Created with dSPACE TargetLink</Value>
+          </PossibleValues>
+        </WithRootComment>
+      </Query>
+    </GlobalQuery>
+  </GlobalQueries>
+  <MatchRules>
+    <DirectMatchRule Name="MatchConstantSpecificationMappings">
+      <Description>Matches ConstantSpecificationMapping objects that reference the same ConstantSpecification objects in the applConstant role.</Description>
+      <Type>ConstantSpecificationMapping</Type>
+      <Property>ApplConstantRef/TargetPath</Property>
+    </DirectMatchRule>
+    <IndirectMatchRule Name="AlignImplConstants">
+      <Description>Aligns ConstantSpecification objects that are referenced in the implConstant role of aligned ConstantSpecificationMapping objects.</Description>
+      <Query>
+        <AND>
+          <WithRole>
+            <PossibleValues>
+              <Value>ImplConstantRef</Value>
+            </PossibleValues>
+          </WithRole>
+          <HasParent>
+            <Where>
+              <WithType>
+                <PossibleValues>
+                  <Value>ConstantSpecificationMapping</Value>
+                </PossibleValues>
+              </WithType>
+            </Where>
+          </HasParent>
+        </AND>
+      </Query>
+    </IndirectMatchRule>
+  </MatchRules>
+  <DependencyDefinitions />
+  <WorkItems>
+    <WorkItem Name="CheckOneSideIsTargetLink">
+      <Description>Issues an error if no or both sides are created by TargetLink (i.e., merge direction is unknown).</Description>
+      <Query>
+        <NOT>
+          <IsSatisfyingGlobalQuery>
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+        </NOT>
+      </Query>
+      <Action>
+        <ReportCritical>
+          <Message>Could not determine merge direction. Make sure that one file is created by dSPACE TargetLink and the other file is not.</Message>
+        </ReportCritical>
+      </Action>
+    </WorkItem>
+    <WorkItem Name="AddedSpecialData">
+      <Description>Merges all AdminData objects created in existing objects by TargetLink.</Description>
+      <Query>
+        <AND>
+          <IsSatisfyingGlobalQuery InheritSelectedSide="true">
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+          <WithType>
+            <PossibleValues>
+              <Value>Sdg</Value>
+            </PossibleValues>
+          </WithType>
+          <HasParent Depth="3">
+            <Where>
+              <NOT>
+                <IsOrphan />
+              </NOT>
+            </Where>
+          </HasParent>
+          <HasChild Depth="-1">
+            <Where>
+              <IsOrphan Side="AtLeastSelected"/>
+            </Where>
+          </HasChild>
+        </AND>
+      </Query>
+      <Action>
+        <CopyFromSelected CopyKind="DeepOnlyOrphans" />
+      </Action>
+    </WorkItem>
+    <WorkItem Name="IncludedDataTypeSets">
+      <Description>Merges all IncludedDataTypeSet objects (or child DataTypeRefs) created by TargetLink.</Description>
+      <Query>
+        <AND>
+          <IsSatisfyingGlobalQuery InheritSelectedSide="true">
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+          <NOT>
+            <IsOrphan Side="AtLeastOther" />
+          </NOT>
+          <WithType>
+            <PossibleValues>
+              <Value>IncludedDataTypeSet</Value>
+            </PossibleValues>
+          </WithType>
+        </AND>
+      </Query>
+      <Action>
+        <CopyFromSelected CopyKind="DeepOnlyOrphans" />
+      </Action>
+    </WorkItem>
+    <WorkItem Name="AccessPoints">
+      <Description>Merge all access points created by TargetLink.</Description>
+      <Query>
+        <AND>
+          <IsSatisfyingGlobalQuery InheritSelectedSide="true">
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+          <NOT>
+            <IsOrphan Side="AtLeastOther" />
+          </NOT>
+          <WithType>
+            <PossibleValues>
+              <Value>AbstractAccessPoint</Value>
+            </PossibleValues>
+          </WithType>
+        </AND>
+      </Query>
+      <Action>
+        <CopyFromSelected CopyKind="DeepOnlyOrphans" />
+      </Action>
+    </WorkItem>
+    <WorkItem Name="AutoCreatedObjects">
+      <Description>Merges all automatically created objects.</Description>
+      <Query>
+        <AND>
+          <IsSatisfyingGlobalQuery InheritSelectedSide="true">
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+          <IsOrphan Side="AtLeastSelected" />
+          <WithType>
+            <PossibleValues>
+              <Value>Referrable</Value>
+            </PossibleValues>
+          </WithType>
+          <HasChild>
+            <Where>
+              <AND>
+                <WithRole>
+                  <PossibleValues>
+                    <Value>AdminData</Value>
+                  </PossibleValues>
+                </WithRole>
+                <HasChild Depth="6">
+                  <Where>
+                    <AND>
+                      <WithRole>
+                        <PossibleValues>
+                          <Value>Gid</Value>
+                        </PossibleValues>
+                      </WithRole>
+                      <WithValue>
+                        <PossibleValues>
+                          <Value>AutoCreatedCompuMethod</Value>
+                          <Value>AutoCreatedConstSpecification</Value>
+                          <Value>AutoCreatedDataConstr</Value>
+                          <Value>AutoCreatedPIM</Value>
+                          <Value>AutoCreatedTypedef</Value>
+                        </PossibleValues>
+                      </WithValue>
+                    </AND>
+                  </Where>
+                </HasChild>
+              </AND>
+            </Where>
+          </HasChild>
+        </AND>
+      </Query>
+      <Action>
+        <CopyFromSelected CopyKind="Deep" />
+      </Action>
+    </WorkItem>
+    <WorkItem Name="Implementations">
+      <Description>Merges created SwcImplementation objects.</Description>
+      <Query>
+        <AND>
+          <IsSatisfyingGlobalQuery InheritSelectedSide="true">
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+          <WithType>
+            <PossibleValues>
+              <Value>SwcImplementation</Value>
+            </PossibleValues>
+          </WithType>
+          <NOT>
+            <IsOrphan Side="AtLeastOther" />
+          </NOT>
+        </AND>
+      </Query>
+      <Action>
+        <CopyFromSelected CopyKind="DeepOnlyOrphans" />
+      </Action>
+    </WorkItem>
+    <WorkItem Name="ConstantSpecifications">
+      <Description>Accepts values of ConstantSpecification objects changed by TargetLink.</Description>
+      <Query>
+        <AND>
+          <IsSatisfyingGlobalQuery InheritSelectedSide="true">
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+          <WithName>
+            <PossibleValues>
+              <Value>Value</Value>
+            </PossibleValues>
+          </WithName>
+          <NOT>
+            <IsOrphan />
+          </NOT>
+          <HasParent Depth="-1">
+            <Where>
+              <AND>
+                <WithType>
+                  <PossibleValues>
+                    <Value>ValueSpecification</Value>
+                  </PossibleValues>
+                </WithType>
+                <HasParent Depth="-1">
+                  <Where>
+                    <WithType>
+                      <PossibleValues>
+                        <Value>ConstantSpecification</Value>
+                      </PossibleValues>
+                    </WithType>
+                  </Where>
+                </HasParent>
+              </AND>
+            </Where>
+          </HasParent>
+        </AND>
+      </Query>
+      <Action>
+        <CopyFromSelected CopyKind="Minimal" />
+      </Action>
+    </WorkItem>
+    <WorkItem Name="RequiredObjects" RepeatWhileChanged="true">
+      <Description>Merges all objects that are required by any of the merged objects.</Description>
+      <Query>
+        <AND>
+          <IsSatisfyingGlobalQuery InheritSelectedSide="true">
+            <Name>SelectTargetLink</Name>
+          </IsSatisfyingGlobalQuery>
+          <IsOrphan Side="AtLeastSelected" />
+          <HasReferenceFromProperty>
+            <Where>
+              <AND>
+                <NOT>
+                  <IsAnyDifference />
+                </NOT>
+                <HasParent Depth="-1">
+                  <Where>
+                    <IsResolvedDifference />
+                  </Where>
+                </HasParent>
+              </AND>
+            </Where>
+          </HasReferenceFromProperty>
+        </AND>
+      </Query>
+      <Action>
+        <CopyFromSelected CopyKind="Deep" />
+      </Action>
+    </WorkItem>
+  </WorkItems>
+</RuleSet>

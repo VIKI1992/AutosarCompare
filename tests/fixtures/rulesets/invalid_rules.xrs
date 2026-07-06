@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Version="1.0.0" xmlns="http://www.dspace.com/XMLSchema/AutosarCompare/V1">
+  <WorkItems>
+    <WorkItem Name="Broken">
+      <Description>Malformed rule file for parser failure coverage.</Description>
+      <Query>
+        <IsAnyDifference />
+      </Query>
+      <Action>
+        <CopyRight CopyKind="Minimal" />
+      </Action>
+    <!-- missing closing tags on purpose -->

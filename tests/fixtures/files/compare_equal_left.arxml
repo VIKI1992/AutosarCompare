@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<AUTOSAR xmlns="http://autosar.org/schema/r4.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://autosar.org/schema/r4.0 AUTOSAR_00049.xsd">
+  <AR-PACKAGES>
+    <AR-PACKAGE UUID="pkg-equal">
+      <SHORT-NAME>Pkg</SHORT-NAME>
+      <ELEMENTS>
+        <ITEM UUID="alpha-equal">
+          <SHORT-NAME>Alpha</SHORT-NAME>
+          <VALUE>1</VALUE>
+          <NESTED>
+            <SHORT-NAME>Inner</SHORT-NAME>
+            <VALUE>SearchNeedle</VALUE>
+          </NESTED>
+        </ITEM>
+      </ELEMENTS>
+    </AR-PACKAGE>
+  </AR-PACKAGES>
+</AUTOSAR>
